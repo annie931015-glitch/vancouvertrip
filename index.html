@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-id="th-modified">2026 溫哥華遊學生活手冊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: #fafaf9;
+            color: #292524;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+                max-height: 350px;
+            }
+        }
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            background-color: #e2e8f0;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .map-road {
+            position: absolute;
+            background-color: #f8fafc;
+        }
+        .map-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+        .map-marker:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            z-index: 20;
+        }
+        .marker-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            border: 2px solid white;
+        }
+        .marker-label {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 4px;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e5e7eb;
+            display: none;
+        }
+        .map-marker:hover .marker-label, .map-marker.active .marker-label {
+            display: block;
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 2rem;
+            border-left: 2px solid #ef4444;
+            padding-bottom: 1.5rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -0.45rem;
+            top: 0;
+            width: 1rem;
+            height: 1rem;
+            background-color: #ef4444;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+        .nav-link.active {
+            color: #ef4444;
+            border-bottom: 2px solid #ef4444;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+<meta property="og:title" content="2026 溫哥華遊學生活手冊" data-id="th-modified" ><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified" ><meta property="og:url" content="https://yi.tiiny.site/" data-id="th-modified" ><meta property="og:type" content="website" data-id="th-modified" ><script defer data-domain="yi.tiiny.site" src="https://analytics.tiiny.site/js/plausible.js"></script><script type="text/javascript" src="https://tiiny.host/ad-script.js"></script></head>
+<body class="antialiased pb-20 md:pb-0">
+
+    <!-- Chosen Palette: Warm Stone & Canadian Maple (Stone-50 background, Red-500 accents, Slate-800 text) -->
+    <!-- Application Structure Plan: The SPA uses a mobile-first, single-page dashboard structure. It begins with a hero section containing critical survival info (Accommodation & Emergency). Then, a sticky top navigation allows quick jumping between core modules: 1. Overview (4-week plan), 2. Local Life (Interactive Map & Distance table, specifically added per user's preference for spatial understanding), 3. Trips (Victoria timeline & Beyond), and 4. Preparation (Interactive Packing List with Chart.js progress & Tips). This structure transforms a linear document into an exploration tool where students can focus on the specific phase of their journey. -->
+    <!-- Visualization & Content Choices: 
+         1. 4-Week Plan -> Goal: Inform -> Method: CSS Grid Cards -> Interaction: Hover effects -> Justification: Quick visual breakdown of the month.
+         2. Local Guide -> Goal: Organize/Relationships -> Method: Pure CSS/HTML Abstract Map (NO SVG) & Distance Table -> Interaction: Marker hover/click to filter details -> Justification: Helps students visualize their neighborhood and commute without relying on external map APIs.
+         3. Victoria Trip -> Goal: Change/Process -> Method: Vertical Timeline -> Interaction: Scroll/Read -> Justification: Perfect for sequential time-based itineraries.
+         4. Packing List -> Goal: Inform/Organize -> Method: Interactive Checkboxes + Chart.js Doughnut Chart -> Interaction: Click to check off, chart updates dynamically -> Justification: Gamifies the packing process and uses required libraries. 
+         Library/Method Confirming NO SVG/Mermaid: All icons use Unicode emojis. Map uses positioned div elements. Chart uses Canvas via Chart.js. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="fixed top-0 w-full bg-white/90 backdrop-blur-md shadow-sm z-50">
+        <div class="max-w-5xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16 overflow-x-auto custom-scrollbar">
+                <div class="flex-shrink-0 font-bold text-red-600 text-lg mr-6">🇨🇦 VAN 2026</div>
+                <div class="flex space-x-6 text-sm font-medium whitespace-nowrap">
+                    <a href="#home" class="nav-link active py-2 transition-colors hover:text-red-500">首頁摘要</a>
+                    <a href="#schedule" class="nav-link py-2 transition-colors hover:text-red-500">四週計畫</a>
+                    <a href="#local" class="nav-link py-2 transition-colors hover:text-red-500">生活地圖</a>
+                    <a href="#trips" class="nav-link py-2 transition-colors hover:text-red-500">旅遊攻略</a>
+                    <a href="#prep" class="nav-link py-2 transition-colors hover:text-red-500">行前準備</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-20">
+        <section id="home" class="max-w-5xl mx-auto px-4 py-8 scroll-mt-20">
+            <div class="bg-gradient-to-br from-red-50 to-orange-50 rounded-3xl p-8 md:p-12 shadow-sm border border-red-100">
+                <p class="text-xl md:text-2xl font-medium text-red-600 mb-2">2026 溫哥華 7 月</p>
+                <h1 class="text-4xl md:text-5xl font-extrabold text-slate-800 mb-6 tracking-tight">YI和小蔡的溫哥華遊學手冊</h1>
+                <p class="text-lg text-slate-600 mb-8 max-w-2xl">蔡昕如不要翹課。</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm flex items-start">
+                        <div class="text-3xl mr-4">🏠</div>
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-lg">住宿基地</h3>
+                            <p class="text-red-600 font-semibold mt-1">Landis Residences</p>
+                            <p class="text-sm text-slate-500 mt-1">1200 Hornby St, Vancouver<br>附簡易廚房，位於市中心核心。</p>
+                        </div>
+                    </div>
+                    <div class="bg-red-600 p-5 rounded-2xl shadow-sm flex items-start text-white">
+                        <div class="text-3xl mr-4">🚨</div>
+                        <div>
+                            <h3 class="font-bold text-white text-lg">緊急聯絡</h3>
+                            <p class="text-3xl font-extrabold mt-1">911</p>
+                            <p class="text-sm text-red-100 mt-1">警察、火警、救護車直撥</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="schedule" class="max-w-5xl mx-auto px-4 py-8 scroll-mt-20">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">📅 四週行程規劃概覽</h2>
+                <p class="text-slate-600">從適應環境到深度探索，掌握每週的核心目標與重點活動。</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <div class="text-sm font-bold text-slate-400 mb-1">WEEK 1</div>
+                    <h3 class="text-xl font-bold text-red-600 mb-3">生活適應期</h3>
+                    <ul class="text-sm text-slate-600 space-y-2">
+                        <li>📍 辦理 Compass Card</li>
+                        <li>📍 Nelson Park 農夫市集</li>
+                        <li>📍 熟悉周邊三大超市</li>
+                        <li>📍 史丹利公園騎單車</li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <div class="text-sm font-bold text-slate-400 mb-1">WEEK 2</div>
+                    <h3 class="text-xl font-bold text-orange-500 mb-3">城市探索期</h3>
+                    <ul class="text-sm text-slate-600 space-y-2">
+                        <li>📍 煤氣鎮 (Gastown) 蒸汽鐘</li>
+                        <li>📍 Canada Place 散步</li>
+                        <li>🎉 <span class="font-bold text-slate-800">7/1 加拿大國慶慶典</span></li>
+                        <li>📍 羅布森街 (Robson St) 購物</li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <div class="text-sm font-bold text-slate-400 mb-1">WEEK 3</div>
+                    <h3 class="text-xl font-bold text-amber-500 mb-3">世足盛事期</h3>
+                    <ul class="text-sm text-slate-600 space-y-2">
+                        <li>⚽ <span class="font-bold text-slate-800">PNE 看世界盃轉播</span></li>
+                        <li>📍 週末維多利亞深度遊</li>
+                        <li>📍 北溫哥華吊橋探險</li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <div class="text-sm font-bold text-slate-400 mb-1">WEEK 4</div>
+                    <h3 class="text-xl font-bold text-emerald-600 mb-3">深度自然期</h3>
+                    <ul class="text-sm text-slate-600 space-y-2">
+                        <li>📍 惠斯勒 (Whistler) 一日遊</li>
+                        <li>📍 UBC 校園散步</li>
+                        <li>🌅 Sunset Beach 看夕陽</li>
+                        <li>🎁 買齊伴手禮與紀念品</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="local" class="max-w-5xl mx-auto px-4 py-8 scroll-mt-20">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">🗺️ 宿舍生活圈地圖與交通距離</h2>
+                <p class="text-slate-600">以 Landis Residences (1200 Hornby St) 為中心的採買與美食地圖，以及前往主要景點的距離預估。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
+                <div class="lg:col-span-3">
+                    <div class="map-wrapper" id="localMap">
+                        <div class="map-road" style="top: 20%; left: 0; right: 0; height: 12%;"></div> 
+                        <div class="map-road" style="top: 60%; left: 0; right: 0; height: 12%;"></div> 
+                        <div class="map-road" style="top: 0; bottom: 0; left: 30%; width: 10%;"></div> 
+                        <div class="map-road" style="top: 0; bottom: 0; left: 70%; width: 10%;"></div> 
+
+                        <div class="map-marker active" style="top: 50%; left: 50%;" onclick="showLocationInfo('landis')">
+                            <div class="marker-dot bg-red-600 text-white">🏠</div>
+                            <div class="marker-label">Landis 宿舍</div>
+                        </div>
+
+                        <div class="map-marker" style="top: 26%; left: 50%;" onclick="showLocationInfo('fresh')">
+                            <div class="marker-dot bg-blue-500 text-white">🛒</div>
+                            <div class="marker-label">Fresh St. Market</div>
+                        </div>
+                        <div class="map-marker" style="top: 10%; left: 35%;" onclick="showLocationInfo('iga')">
+                            <div class="marker-dot bg-blue-500 text-white">🛒</div>
+                            <div class="marker-label">IGA (Robson St)</div>
+                        </div>
+                        <div class="map-marker" style="top: 35%; left: 75%;" onclick="showLocationInfo('hmart')">
+                            <div class="marker-dot bg-blue-500 text-white">🛒</div>
+                            <div class="marker-label">H-Mart</div>
+                        </div>
+
+                        <div class="map-marker" style="top: 66%; left: 50%;" onclick="showLocationInfo('shizenya')">
+                            <div class="marker-dot bg-orange-500 text-white">🍣</div>
+                            <div class="marker-label">Shizenya 自然屋</div>
+                        </div>
+                        <div class="map-marker" style="top: 10%; left: 75%;" onclick="showLocationInfo('ramen')">
+                            <div class="marker-dot bg-orange-500 text-white">🍜</div>
+                            <div class="marker-label">Maruhachi 拉麵</div>
+                        </div>
+                        <div class="map-marker" style="top: 85%; left: 35%;" onclick="showLocationInfo('score')">
+                            <div class="marker-dot bg-purple-500 text-white">🍻</div>
+                            <div class="marker-label">Score on Davie</div>
+                        </div>
+                        <div class="map-marker" style="top: 80%; left: 75%;" onclick="showLocationInfo('fritz')">
+                            <div class="marker-dot bg-yellow-500 text-white">🍟</div>
+                            <div class="marker-label">Fritz 薯條</div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-center text-slate-400 mt-2">* 抽象空間示意圖，非真實比例尺地圖。</p>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-full" id="locationDetails">
+                        <div class="text-3xl mb-2">🏠</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Landis Residences</h3>
+                        <p class="text-sm text-slate-600 mb-4">你的溫哥華基地。位於 1200 Hornby St，步行即可抵達市區多數生活機能點。</p>
+                        <p class="text-sm text-slate-500 italic">點擊左側地圖上的圖示查看周邊超市與美食詳情。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">🚶‍♂️ 從宿舍出發：交通距離與預估時間</h3>
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200">
+                            <th class="p-3 text-sm font-semibold text-slate-600">目的地</th>
+                            <th class="p-3 text-sm font-semibold text-slate-600">類型</th>
+                            <th class="p-3 text-sm font-semibold text-slate-600">步行</th>
+                            <th class="p-3 text-sm font-semibold text-slate-600">大眾運輸 (公車/捷運)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm text-slate-700 divide-y divide-slate-100">
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">Fresh St. Market</td>
+                            <td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">超市</span></td>
+                            <td class="p-3">約 5 分鐘</td>
+                            <td class="p-3 text-slate-400">-</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">H-Mart / IGA</td>
+                            <td class="p-3"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">超市</span></td>
+                            <td class="p-3">約 7 分鐘</td>
+                            <td class="p-3 text-slate-400">-</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">Robson St (購物街)</td>
+                            <td class="p-3"><span class="bg-pink-100 text-pink-700 px-2 py-1 rounded text-xs">購物</span></td>
+                            <td class="p-3">約 8 分鐘</td>
+                            <td class="p-3 text-slate-400">-</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">Canada Place / 煤氣鎮</td>
+                            <td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">景點</span></td>
+                            <td class="p-3">約 20 分鐘</td>
+                            <td class="p-3 font-semibold">約 10 分鐘 (捷運/公車)</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-medium">史丹利公園入口</td>
+                            <td class="p-3"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">景點</span></td>
+                            <td class="p-3">約 25 分鐘</td>
+                            <td class="p-3 font-semibold">約 15 分鐘 (#19 公車)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="trips" class="max-w-5xl mx-auto px-4 py-8 scroll-mt-20">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">🛳️ 週末探索：維多利亞與近郊</h2>
+                <p class="text-slate-600">專為不租車學生設計的大眾運輸完美攻略與近郊景點推薦。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-800 mb-6 flex items-center">
+                        <span class="text-2xl mr-2">⏱️</span> 維多利亞一日遊時刻表
+                    </h3>
+                    <div class="pl-2">
+                        <div class="timeline-item">
+                            <h4 class="font-bold text-slate-800">07:30 - 09:00｜出發</h4>
+                            <p class="text-sm text-slate-600 mt-1">市中心搭捷運 (Canada Line) → Bridgeport 站 → 轉 620 號公車 → Tsawwassen 碼頭。</p>
+                        </div>
+                        <div class="timeline-item">
+                            <h4 class="font-bold text-slate-800">09:00 - 10:35｜壯麗渡輪</h4>
+                            <p class="text-sm text-slate-600 mt-1">搭乘 BC Ferries。95 分鐘航程，別忘了到甲板尋找鯨魚蹤跡。</p>
+                        </div>
+                        <div class="timeline-item">
+                            <h4 class="font-bold text-slate-800">11:00 - 13:30｜花園漫步</h4>
+                            <p class="text-sm text-slate-600 mt-1">下船搭 81 號公車直達布查德花園 (Butchart Gardens)。7月玫瑰盛開必看！</p>
+                        </div>
+                        <div class="timeline-item">
+                            <h4 class="font-bold text-slate-800">14:00 - 16:30｜市區巡禮</h4>
+                            <p class="text-sm text-slate-600 mt-1">搭 75 號公車至內港 (Inner Harbour)。參觀議會大廈與帝后飯店。</p>
+                        </div>
+                        <div class="timeline-item">
+                            <h4 class="font-bold text-slate-800">16:30 - 18:00｜老街探索</h4>
+                            <p class="text-sm text-slate-600 mt-1">逛全加最古老的唐人街與網美巷弄 Fan Tan Alley。</p>
+                        </div>
+                        <div class="timeline-item border-l-0 pb-0">
+                            <h4 class="font-bold text-slate-800">18:30｜回程</h4>
+                            <p class="text-sm text-slate-600 mt-1">搭公車回 Swartz Bay 碼頭搭船回溫哥華。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-r from-slate-800 to-slate-700 text-white p-6 rounded-2xl shadow-sm">
+                        <h3 class="text-xl font-bold mb-4 flex items-center"><span class="mr-2">🌲</span> 近郊必去清單 (Beyond Vancouver)</h3>
+                        <ul class="space-y-3">
+                            <li class="flex items-start"><span class="mr-2">🏔️</span> <div><strong class="text-red-300">惠斯勒 (Whistler)</strong><br><span class="text-sm text-slate-300">走海天公路，搭乘 Peak 2 Peak 橫渡峰頂纜車。</span></div></li>
+                            <li class="flex items-start"><span class="mr-2">🚠</span> <div><strong class="text-red-300">史誇米希 (Squamish)</strong><br><span class="text-sm text-slate-300">搭乘 Sea to Sky Gondola 吊橋看海灣。</span></div></li>
+                            <li class="flex items-start"><span class="mr-2">🦐</span> <div><strong class="text-red-300">列治文 (Richmond)</strong><br><span class="text-sm text-slate-300">史蒂夫斯頓漁港買海鮮，晚上逛列治文夜市。</span></div></li>
+                            <li class="flex items-start"><span class="mr-2">🛶</span> <div><strong class="text-red-300">深灣 (Deep Cove)</strong><br><span class="text-sm text-slate-300">體驗划獨木舟或爬 Quarry Rock 步道。</span></div></li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center"><span class="mr-2">🛍️</span> 四大購物特區</h3>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div class="bg-slate-50 p-3 rounded-lg"><strong class="block text-slate-700">Robson St</strong>主流品牌 (Lululemon)</div>
+                            <div class="bg-slate-50 p-3 rounded-lg"><strong class="block text-slate-700">CF Pacific Centre</strong>市中心室內百貨</div>
+                            <div class="bg-slate-50 p-3 rounded-lg"><strong class="block text-slate-700">McArthurGlen</strong>機場旁 Outlet</div>
+                            <div class="bg-slate-50 p-3 rounded-lg"><strong class="block text-slate-700">Main Street</strong>文青獨立小店</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="prep" class="max-w-5xl mx-auto px-4 py-8 scroll-mt-20">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">🧳 行前準備與生活須知</h2>
+                <p class="text-slate-600">互動式行李清單與當地生活冷知識，點擊多選框追蹤你的打包進度。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-6 border-b pb-4">
+                        <h3 class="text-xl font-bold text-slate-800">互動打包清單 (一個月長住版)</h3>
+                        <div class="text-sm font-bold bg-red-100 text-red-600 px-3 py-1 rounded-full" id="progressText">0 / 22 已準備</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="checklistContainer">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <h3 class="text-center font-bold text-slate-700 mb-4">打包進度分析</h3>
+                        <div class="chart-container">
+                            <canvas id="packingChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-6 rounded-2xl border border-amber-200">
+                        <h3 class="font-bold text-amber-800 mb-4 flex items-center"><span class="text-xl mr-2">💡</span> 生活冷知識</h3>
+                        <ul class="space-y-4 text-sm text-amber-900">
+                            <li><strong>⚽ FIFA 世界盃：</strong> 2026 賽事期間，Fan Zone 位於 PNE，氣氛極度瘋狂！</li>
+                            <li><strong>☀️ 超長日照：</strong> 7 月晚上 <span class="bg-amber-200 px-1 font-bold">9點半才天黑</span>，注意生理時鐘與安全。</li>
+                            <li><strong>💸 小費文化：</strong> 餐廳用餐通常給 15% - 20%。</li>
+                            <li><strong>🔞 買酒規定：</strong> 進入酒吧或買酒必須攜帶<span class="font-bold underline">實體護照</span>，照片無效。</li>
+                            <li><strong>♻️ 環保政策：</strong> 隨身帶環保袋是常識，部分超市不提供塑膠袋。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-300 py-8 text-center text-sm mt-12">
+        <p>祝您 2026 溫哥華遊學愉快，收穫滿滿！</p>
+    </footer>
+
+    <script>
+        // --- Navigation Logic ---
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (scrollY >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').substring(1) === current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // --- Local Map Interaction Logic ---
+        const locations = {
+            'landis': { icon: '🏠', title: 'Landis Residences', desc: '1200 Hornby St. 你的溫哥華基地，附簡易廚房。' },
+            'fresh': { icon: '🛒', title: 'Fresh St. Market', desc: '步行5分。高質感超市，熟食與現烤麵包非常優秀。' },
+            'iga': { icon: '🛒', title: 'IGA', desc: '步行7分。位於 Robson St，適合買西式生活用品與蔬果。' },
+            'hmart': { icon: '🛒', title: 'H-Mart', desc: '步行7分。亞洲超市，可買到台灣泡麵、亞洲零食與白米。' },
+            'shizenya': { icon: '🍣', title: 'Shizenya (自然屋)', desc: '就在 Hornby St 上，主打健康糙米壽司。' },
+            'ramen': { icon: '🍜', title: 'Maruhachi Ramen', desc: '溫哥華最著名的雞白湯拉麵。' },
+            'score': { icon: '🍻', title: 'Score on Davie', desc: '氣氛超嗨的運動酒吧，看 2026 世界盃的首選。' },
+            'fritz': { icon: '🍟', title: 'Fritz European Fry House', desc: '必吃加國國寶美食 Poutine (起司澆汁薯條)。' }
+        };
+
+        function showLocationInfo(id) {
+            // Update active marker styling
+            document.querySelectorAll('.map-marker').forEach(el => {
+                el.classList.remove('active', 'z-20');
+                el.style.transform = 'translate(-50%, -50%) scale(1)';
+            });
+            const activeMarker = event.currentTarget;
+            activeMarker.classList.add('active', 'z-20');
+            activeMarker.style.transform = 'translate(-50%, -50%) scale(1.1)';
+
+            // Update details panel
+            const data = locations[id];
+            const detailsDiv = document.getElementById('locationDetails');
+            detailsDiv.innerHTML = `
+                <div class="text-3xl mb-2">${data.icon}</div>
+                <h3 class="text-xl font-bold text-slate-800 mb-2">${data.title}</h3>
+                <p class="text-sm text-slate-600 mb-4">${data.desc}</p>
+                <button onclick="showLocationInfo('landis')" class="text-sm text-red-500 hover:text-red-700 font-medium">← 返回宿舍資訊</button>
+            `;
+        }
+
+        // --- Packing Checklist & Chart.js Logic ---
+        const checklistData = {
+            "核心證件": [
+                { id: "c1", text: "護照正本 (效期 6 個月以上)" },
+                { id: "c2", text: "eTA 電子簽證 (紙本)" },
+                { id: "c3", text: "入學證明書 (LOA)" },
+                { id: "c4", text: "保險證明與緊急聯絡資訊" }
+            ],
+            "衣物與護理": [
+                { id: "p1", text: "輕便外套/防風連帽外套" },
+                { id: "p2", text: "好走路的球鞋 (極重要)" },
+                { id: "p3", text: "室內拖鞋" },
+                { id: "p4", text: "強力保濕乳液與防曬" },
+                { id: "p5", text: "指甲剪與隱形眼鏡備品" }
+            ],
+            "電子與生活": [
+                { id: "e1", text: "筆記型電腦與充電器" },
+                { id: "e2", text: "延長線/多孔插座" },
+                { id: "e3", text: "台灣止癢藥膏與常備藥" },
+                { id: "e4", text: "保溫水壺" },
+                { id: "e5", text: "環保購物袋 (必備)" }
+            ]
+        };
+
+        let totalItems = 0;
+        let checkedItems = 0;
+        let categoryStatus = {};
+
+        const container = document.getElementById('checklistContainer');
+        
+        // Initialize Data & HTML
+        for (const [category, items] of Object.entries(checklistData)) {
+            categoryStatus[category] = { total: items.length, checked: 0 };
+            totalItems += items.length;
+
+            let html = `<div><h4 class="font-bold text-slate-700 mb-3 border-b pb-1">${category}</h4><div class="space-y-2">`;
+            items.forEach(item => {
+                html += `
+                    <label class="flex items-start space-x-3 cursor-pointer group">
+                        <input type="checkbox" class="pack-checkbox mt-1 w-4 h-4 text-red-600 rounded border-slate-300 focus:ring-red-500" data-category="${category}">
+                        <span class="text-sm text-slate-600 group-hover:text-slate-900 transition-colors">${item.text}</span>
+                    </label>
+                `;
+            });
+            html += `</div></div>`;
+            container.innerHTML += html;
+        }
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('packingChart').getContext('2d');
+        const packingChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['已準備', '未完成'],
+                datasets: [{
+                    data: [0, totalItems],
+                    backgroundColor: ['#ef4444', '#e2e8f0'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` ${context.label}: ${context.raw} 項`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Handle Checkbox changes
+        document.querySelectorAll('.pack-checkbox').forEach(box => {
+            box.addEventListener('change', (e) => {
+                const textSpan = e.target.nextElementSibling;
+                const cat = e.target.getAttribute('data-category');
+
+                if (e.target.checked) {
+                    checkedItems++;
+                    categoryStatus[cat].checked++;
+                    textSpan.classList.add('line-through', 'text-slate-400');
+                } else {
+                    checkedItems--;
+                    categoryStatus[cat].checked--;
+                    textSpan.classList.remove('line-through', 'text-slate-400');
+                }
+
+                // Update Progress Text
+                document.getElementById('progressText').innerText = `${checkedItems} / ${totalItems} 已準備`;
+
+                // Update Chart
+                packingChart.data.datasets[0].data = [checkedItems, totalItems - checkedItems];
+                packingChart.update();
+            });
+        });
+
+    </script>
+</body>
+</html>
